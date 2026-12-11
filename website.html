@@ -1,0 +1,805 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<title>ParkPulse — Live Bay Map</title>
+				<style>
+					:root {
+					--bg-base: #090c10;
+					--panel-bg: #11161f;
+					--bay-bg: #161d29;
+					--border-subtle: rgba(255, 255, 255, 0.08);
+					--emerald: #10b981;
+					--emerald-glow: rgba(16, 185, 129, 0.22);
+					--rose: #f43f5e;
+					--cyan: #38bdf8;
+					--text-main: #f8fafc;
+					--text-muted: #94a3b8;
+					}
+
+					* {
+					box-sizing: border-box;
+					margin: 0;
+					padding: 0;
+					font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+					}
+
+					body {
+					background-color: var(--bg-base);
+					background-image: radial-gradient(circle at 50% -10%, rgba(16, 185, 129, 0.12), transparent 55%);
+					color: var(--text-main);
+					display: flex;
+					justify-content: center;
+					padding: 20px 16px 32px 16px;
+					min-height: 100vh;
+					}
+
+					.app-shell {
+					width: 100%;
+					max-width: 440px;
+					display: flex;
+					flex-direction: column;
+					gap: 16px;
+					}
+
+					/* Top Bar */
+					.top-bar {
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					}
+
+					.title-group h1 {
+					font-size: 20px;
+					font-weight: 800;
+					letter-spacing: -0.4px;
+					}
+
+					.title-group span {
+					font-size: 12px;
+					color: var(--text-muted);
+					}
+
+					.live-pill {
+					display: flex;
+					align-items: center;
+					gap: 7px;
+					background: rgba(16, 185, 129, 0.12);
+					border: 1px solid rgba(16, 185, 129, 0.3);
+					color: #34d399;
+					font-size: 12px;
+					font-weight: 700;
+					padding: 6px 12px;
+					border-radius: 99px;
+					}
+
+					.pulse-dot {
+					width: 8px;
+					height: 8px;
+					background: #10b981;
+					border-radius: 50%;
+					box-shadow: 0 0 8px #10b981;
+					animation: pulse 1.8s infinite;
+					}
+
+					@keyframes pulse {
+					0%, 100% { opacity: 1; transform: scale(1); }
+					50% { opacity: 0.4; transform: scale(0.85); }
+					}
+
+					/* Telemetry Capacity Strip */
+					.capacity-card {
+					background: var(--panel-bg);
+					border: 1px solid var(--border-subtle);
+					border-radius: 20px;
+					padding: 18px 20px;
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					gap: 16px;
+					}
+
+					.cap-stats {
+					display: flex;
+					flex-direction: column;
+					}
+
+					.cap-label {
+					font-size: 11px;
+					text-transform: uppercase;
+					letter-spacing: 1px;
+					color: var(--text-muted);
+					font-weight: 700;
+					margin-bottom: 4px;
+					}
+
+					.cap-numbers {
+					display: flex;
+					align-items: baseline;
+					gap: 6px;
+					}
+
+					.cap-numbers strong {
+					font-size: 36px;
+					font-weight: 800;
+					line-height: 1;
+					color: #ffffff;
+					}
+
+					.cap-numbers span {
+					font-size: 14px;
+					color: var(--text-muted);
+					}
+
+					/* Segmented 8-Block Meter */
+					.segment-meter {
+					display: grid;
+					grid-template-columns: repeat(4, 14px);
+					gap: 5px;
+					}
+
+					.seg-bar {
+					height: 14px;
+					border-radius: 4px;
+					background: #1e293b;
+					transition: background 0.25s;
+					}
+
+					.seg-bar.active {
+					background: var(--emerald);
+					box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+					}
+
+					/* Guidance Banner */
+					.nav-banner {
+					background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(2, 132, 199, 0.12));
+					border: 1px solid rgba(56, 189, 248, 0.35);
+					border-radius: 16px;
+					padding: 14px 16px;
+					display: flex;
+					align-items: center;
+					gap: 12px;
+					}
+
+					.nav-icon {
+					width: 36px;
+					height: 36px;
+					border-radius: 10px;
+					background: var(--cyan);
+					color: #090c10;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					font-weight: 900;
+					font-size: 18px;
+					flex-shrink: 0;
+					}
+
+					.nav-text {
+					font-size: 13.5px;
+					line-height: 1.4;
+					color: #e2e8f0;
+					}
+
+					.nav-text strong {
+					color: var(--cyan);
+					font-weight: 800;
+					}
+
+					/* Architectural Parking Floor */
+					.floor-map {
+					background: #0d1219;
+					border: 1px solid var(--border-subtle);
+					border-radius: 24px;
+					padding: 16px 14px 20px 14px;
+					position: relative;
+					}
+
+					/* Interactive Floor Selector Button & Dropdown */
+					.gate-entry {
+					display: flex;
+					justify-content: center;
+					margin-bottom: 14px;
+					position: relative;
+					z-index: 20;
+					}
+
+					.gate-btn {
+					background: #1a2433;
+					border: 1px solid rgba(56, 189, 248, 0.35);
+					color: #f8fafc;
+					font-size: 11.5px;
+					font-weight: 800;
+					letter-spacing: 1.2px;
+					padding: 8px 16px;
+					border-radius: 10px;
+					cursor: pointer;
+					display: inline-flex;
+					align-items: center;
+					gap: 8px;
+					box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+					transition: all 0.15s ease;
+					}
+
+					.gate-btn:hover {
+					background: #233044;
+					border-color: var(--cyan);
+					}
+
+					.gate-btn .caret {
+					color: var(--cyan);
+					font-size: 10px;
+					transition: transform 0.2s ease;
+					}
+
+					.gate-entry.open .gate-btn .caret {
+					transform: rotate(180deg);
+					}
+
+					.floor-dropdown {
+					position: absolute;
+					top: calc(100% + 8px);
+					width: 240px;
+					background: #131b26;
+					border: 1px solid rgba(56, 189, 248, 0.35);
+					border-radius: 14px;
+					padding: 6px;
+					box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
+					display: none;
+					flex-direction: column;
+					gap: 4px;
+					}
+
+					.gate-entry.open .floor-dropdown {
+					display: flex;
+					}
+
+					.floor-option {
+					background: transparent;
+					border: none;
+					color: #cbd5e1;
+					padding: 10px 12px;
+					border-radius: 10px;
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					cursor: pointer;
+					font-size: 12.5px;
+					font-weight: 700;
+					text-align: left;
+					transition: background 0.15s;
+					}
+
+					.floor-option:hover {
+					background: rgba(255, 255, 255, 0.06);
+					color: #ffffff;
+					}
+
+					.floor-option.active {
+					background: rgba(56, 189, 248, 0.16);
+					color: var(--cyan);
+					}
+
+					.floor-pill {
+					font-size: 11px;
+					padding: 2px 8px;
+					border-radius: 99px;
+					background: rgba(16, 185, 129, 0.16);
+					color: #34d399;
+					font-weight: 800;
+					}
+
+					.floor-pill.full {
+					background: rgba(244, 63, 94, 0.18);
+					color: #fb7185;
+					}
+
+					.bays-grid {
+					display: grid;
+					grid-template-columns: 1fr 38px 1fr;
+					gap: 12px 0;
+					}
+
+					/* Center Drive Aisle */
+					.drive-aisle {
+					grid-column: 2;
+					grid-row: 1 / span 4;
+					display: flex;
+					flex-direction: column;
+					align-items: center;
+					justify-content: space-between;
+					padding: 12px 0;
+					color: #334155;
+					font-size: 12px;
+					font-weight: 800;
+					position: relative;
+					}
+
+					.drive-aisle::before {
+					content: "";
+					position: absolute;
+					top: 0;
+					bottom: 0;
+					width: 2px;
+					border-left: 2px dashed #1e293b;
+					z-index: 0;
+					}
+
+					.aisle-arrow {
+					background: #0d1219;
+					padding: 4px 0;
+					z-index: 1;
+					}
+
+					/* Individual Parking Bay */
+					.bay {
+					background: var(--bay-bg);
+					border: 1.5px solid rgba(255, 255, 255, 0.06);
+					border-radius: 14px;
+					padding: 12px 14px;
+					display: flex;
+					flex-direction: column;
+					justify-content: space-between;
+					min-height: 76px;
+					position: relative;
+					transition: all 0.2s ease;
+					}
+
+					.bay.left-side {
+					border-right: none;
+					border-top-right-radius: 4px;
+					border-bottom-right-radius: 4px;
+					}
+
+					.bay.right-side {
+					border-left: none;
+					border-top-left-radius: 4px;
+					border-bottom-left-radius: 4px;
+					}
+
+					.bay.free {
+					border-color: rgba(16, 185, 129, 0.35);
+					background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(22, 29, 41, 0.9));
+					cursor: pointer;
+					}
+
+					.bay.free:hover {
+					border-color: var(--emerald);
+					transform: scale(1.02);
+					}
+
+					.bay.taken {
+					border-color: rgba(244, 63, 94, 0.25);
+					background: rgba(244, 63, 94, 0.06);
+					cursor: not-allowed;
+					}
+
+					.bay.selected {
+					border: 2px solid var(--cyan);
+					background: linear-gradient(145deg, rgba(56, 189, 248, 0.2), rgba(22, 29, 41, 0.95));
+					box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+					}
+
+					.bay-top {
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					margin-bottom: 6px;
+					}
+
+					.bay-code {
+					font-size: 13px;
+					font-weight: 800;
+					letter-spacing: 0.5px;
+					color: #f1f5f9;
+					}
+
+					.bay-badge {
+					font-size: 10px;
+					font-weight: 800;
+					text-transform: uppercase;
+					padding: 2px 7px;
+					border-radius: 5px;
+					}
+
+					.bay.free .bay-badge {
+					background: rgba(16, 185, 129, 0.2);
+					color: #34d399;
+					}
+
+					.bay.selected .bay-badge {
+					background: var(--cyan);
+					color: #090c10;
+					}
+
+					.bay.taken .bay-badge {
+					background: rgba(244, 63, 94, 0.18);
+					color: #fb7185;
+					}
+
+					.bay-visual {
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					height: 24px;
+					}
+
+					.open-text {
+					font-size: 12px;
+					color: #6ee7b7;
+					font-weight: 600;
+					}
+
+					.bay.selected .open-text {
+					color: #bae6fd;
+					}
+
+					/* Minimal Top-Down Car SVG */
+					.car-svg {
+					width: 44px;
+					height: 22px;
+					fill: #f43f5e;
+					opacity: 0.85;
+					}
+
+					/* Footer Controls */
+					.meta-row {
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					font-size: 12px;
+					color: var(--text-muted);
+					padding: 0 4px;
+					}
+
+					.legend {
+					display: flex;
+					gap: 12px;
+					}
+
+					.legend span {
+					display: flex;
+					align-items: center;
+					gap: 5px;
+					}
+
+					.dot {
+					width: 8px;
+					height: 8px;
+					border-radius: 50%;
+					}
+
+					.controls {
+					display: grid;
+					grid-template-columns: 1.2fr 0.8fr;
+					gap: 10px;
+					}
+
+					.btn {
+					padding: 14px 12px;
+					border-radius: 14px;
+					font-size: 13.5px;
+					font-weight: 700;
+					text-align: center;
+					text-decoration: none;
+					cursor: pointer;
+					border: 1px solid var(--border-subtle);
+					transition: all 0.15s;
+					}
+
+					.btn-sim {
+					background: #1e293b;
+					color: #f8fafc;
+					}
+
+					.btn-sim:hover {
+					background: #283548;
+					}
+
+					.btn-back {
+					background: transparent;
+					color: var(--text-muted);
+					}
+
+					.btn-back:hover {
+					background: rgba(255, 255, 255, 0.04);
+					color: #ffffff;
+					}
+
+					.arch-note {
+					font-size: 11.5px;
+					color: #64748b;
+					text-align: center;
+					line-height: 1.45;
+					padding: 0 8px;
+					}
+				</style>
+			</head>
+	<body>
+
+		<div class="app-shell">
+			<!-- Top Header -->
+			<div class="top-bar">
+				<div class="title-group">
+					<h1 id="zone-title">Zone A Telemetry</h1>
+					<span id="floor-subtitle">Level 1 • Main Entrance</span>
+				</div>
+				<div class="live-pill">
+					<span class="pulse-dot"></span>
+					<span>LIVE FEED</span>
+				</div>
+			</div>
+
+			<!-- Capacity Card -->
+			<div class="capacity-card">
+				<div class="cap-stats">
+					<span class="cap-label">Available Bays</span>
+					<div class="cap-numbers">
+						<strong id="free-count">4</strong>
+						<span>/ 8 open</span>
+					</div>
+				</div>
+				<div class="segment-meter" id="segment-meter"></div>
+			</div>
+
+			<!-- Smart Guidance Banner -->
+			<div class="nav-banner">
+				<div class="nav-icon">↗</div>
+				<div class="nav-text" id="nav-text">
+					Proceed to <strong>Bay B-04</strong>. Tap another open bay to switch.
+				</div>
+			</div>
+
+			<!-- Architectural Lot Map -->
+			<div class="floor-map">
+				<div class="gate-entry" id="floor-selector">
+					<button type="button" class="gate-btn" id="gate-btn" onclick="toggleFloorMenu(event)">
+						<span>▼</span>
+						<span id="gate-btn-label">MAIN ENTRANCE (FLOOR 1)</span>
+						<span class="caret">▾</span>
+					</button>
+					<div class="floor-dropdown" id="floor-dropdown"></div>
+				</div>
+
+				<div class="bays-grid" id="bays-grid"></div>
+			</div>
+
+			<!-- Status Legend & Sync Time -->
+			<div class="meta-row">
+				<div class="legend">
+					<span>
+						<i class="dot" style="background: var(--emerald);"></i> Open
+					</span>
+					<span>
+						<i class="dot" style="background: var(--cyan);"></i> Target
+					</span>
+					<span>
+						<i class="dot" style="background: var(--rose);"></i> Occupied
+					</span>
+				</div>
+				<span id="timestamp">Synced 03:50:21 PM</span>
+			</div>
+
+			<!-- Action Buttons -->
+			<div class="controls">
+				<button class="btn btn-sim" onclick="simulateSensors()">Update availability</button>
+				<a href="website 2.html" class="btn btn-back">← Gate Pass</a>
+			</div>
+
+			<p class="arch-note">
+				Hardware Architecture: Ultrasonic / IR ESP32 nodes update cloud state in real time.
+			</p>
+		</div>
+
+		<script>
+			const floors = [
+			{
+			id: 1,
+			name: "Floor 1",
+			gateLabel: "MAIN ENTRANCE (FLOOR 1)",
+			zoneTitle: "Zone A Telemetry",
+			subtitle: "Floor 1 • Main Entrance",
+			selectedSlotId: 8,
+			slots: [
+			{ id: 1, code: "1A-01", free: false },
+			{ id: 2, code: "1B-01", free: false },
+			{ id: 3, code: "1A-02", free: false },
+			{ id: 4, code: "1B-02", free: true },
+			{ id: 5, code: "1A-03", free: true },
+			{ id: 6, code: "1B-03", free: true },
+			{ id: 7, code: "1A-04", free: false },
+			{ id: 8, code: "1B-04", free: true }
+			]
+			},
+			{
+			id: 2,
+			name: "Floor 2",
+			gateLabel: "RAMP ENTRY (FLOOR 2)",
+			zoneTitle: "Zone B Telemetry",
+			subtitle: "Floor 2 • East Deck",
+			selectedSlotId: 3,
+			slots: [
+			{ id: 1, code: "2A-01", free: true },
+			{ id: 2, code: "2B-01", free: false },
+			{ id: 3, code: "2A-02", free: true },
+			{ id: 4, code: "2B-02", free: false },
+			{ id: 5, code: "2A-03", free: false },
+			{ id: 6, code: "2B-03", free: true },
+			{ id: 7, code: "2A-04", free: false },
+			{ id: 8, code: "2B-04", free: false }
+			]
+			},
+			{
+			id: 3,
+			name: "Floor 3",
+			gateLabel: "ROOF DECK (FLOOR 3)",
+			zoneTitle: "Zone C Telemetry",
+			subtitle: "Floor 3 • Sky Level",
+			selectedSlotId: 2,
+			slots: [
+			{ id: 1, code: "3A-01", free: true },
+			{ id: 2, code: "3B-01", free: true },
+			{ id: 3, code: "3A-02", free: true },
+			{ id: 4, code: "3B-02", free: true },
+			{ id: 5, code: "3A-03", free: false },
+			{ id: 6, code: "3B-03", free: true },
+			{ id: 7, code: "3A-04", free: true },
+			{ id: 8, code: "3B-04", free: false }
+			]
+			}
+			];
+
+			let activeFloorIndex = 0;
+
+			const carIconSVG = `
+			<svg class="car-svg" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">
+				<rect x="4" y="4" width="56" height="24" rx="8" />
+				<rect x="16" y="7" width="12" height="18" rx="2" fill="#090c10" opacity="0.55"/>
+				<rect x="38" y="7" width="10" height="18" rx="2" fill="#090c10" opacity="0.55"/>
+			</svg>
+			`;
+
+			function toggleFloorMenu(event) {
+			event.stopPropagation();
+			document.getElementById('floor-selector').classList.toggle('open');
+			}
+
+			function selectFloor(index) {
+			activeFloorIndex = index;
+			document.getElementById('floor-selector').classList.remove('open');
+			renderApp();
+			}
+
+			// Close dropdown when clicking outside
+			document.addEventListener('click', () => {
+			document.getElementById('floor-selector').classList.remove('open');
+			});
+
+			function renderDropdown() {
+			const dropdown = document.getElementById('floor-dropdown');
+			dropdown.innerHTML = "";
+
+			floors.forEach((floor, idx) => {
+			const freeOnFloor = floor.slots.filter(s => s.free).length;
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = `floor-option ${idx === activeFloorIndex ? 'active' : ''}`;
+			btn.onclick = (e) => {
+			e.stopPropagation();
+			selectFloor(idx);
+			};
+
+			btn.innerHTML = `
+			<span>${floor.name}</span>
+			<span class="floor-pill ${freeOnFloor === 0 ? 'full' : ''}">
+				${freeOnFloor === 0 ? 'FULL' : `${freeOnFloor} / 8 open`}
+			</span>
+			`;
+			dropdown.appendChild(btn);
+			});
+			}
+
+			function renderApp() {
+			const currentFloor = floors[activeFloorIndex];
+			const slots = currentFloor.slots;
+
+			// Update header & gate button labels
+			document.getElementById('zone-title').textContent = currentFloor.zoneTitle;
+			document.getElementById('floor-subtitle').textContent = currentFloor.subtitle;
+			document.getElementById('gate-btn-label').textContent = currentFloor.gateLabel;
+
+			renderDropdown();
+
+			const grid = document.getElementById('bays-grid');
+			const meter = document.getElementById('segment-meter');
+			grid.innerHTML = `
+			<div class="drive-aisle">
+				<span class="aisle-arrow">↓</span>
+				<span class="aisle-arrow">↓</span>
+				<span class="aisle-arrow">↓</span>
+			</div>
+			`;
+			meter.innerHTML = "";
+
+			let freeCount = 0;
+			slots.forEach(s => { if (s.free) freeCount++; });
+
+			// Ensure valid selected slot if free bays exist
+			if (freeCount > 0) {
+			const current = slots.find(s => s.id === currentFloor.selectedSlotId && s.free);
+			if (!current) {
+			currentFloor.selectedSlotId = slots.find(s => s.free).id;
+			}
+			}
+
+			// Render 8-segment bar
+			for (let i = 0; i < 8; i++) {
+        const bar = document.createElement('div');
+        bar.className = `seg-bar ${i < freeCount ? 'active' : ''}`;
+        meter.appendChild(bar);
+      }
+
+      // Render parking bays
+      slots.forEach((slot) => {
+        const isLeft = slot.id % 2 !== 0;
+        const isSelected = slot.free && slot.id === currentFloor.selectedSlotId;
+
+			const bay = document.createElement('div');
+			bay.className = `bay ${isLeft ? 'left-side' : 'right-side'} ${slot.free ? 'free' : 'taken'} ${isSelected ? 'selected' : ''}`;
+			bay.style.gridColumn = isLeft ? '1' : '3';
+			bay.style.gridRow = Math.ceil(slot.id / 2);
+
+			let badgeLabel = slot.free ? (isSelected ? 'Target' : 'Open') : 'Occupied';
+
+			bay.innerHTML = `
+			<div class="bay-top">
+				<span class="bay-code">${slot.code}</span>
+				<span class="bay-badge">${badgeLabel}</span>
+			</div>
+			<div class="bay-visual">
+				${slot.free ? `<span class="open-text">${isSelected ? '● Recommended' : 'Available'}</span>` : carIconSVG}
+			</div>
+			`;
+
+			if (slot.free) {
+			bay.onclick = () => {
+			currentFloor.selectedSlotId = slot.id;
+			renderApp();
+			};
+			}
+
+			grid.appendChild(bay);
+			});
+
+			// Update counter and banner
+			document.getElementById('free-count').textContent = freeCount;
+			const navText = document.getElementById('nav-text');
+
+			if (freeCount === 0) {
+			navText.innerHTML = `<strong>${currentFloor.name} Full.</strong> Switch floors using the gate button below.`;
+			} else {
+			const targetSlot = slots.find(s => s.id === currentFloor.selectedSlotId);
+			navText.innerHTML = `Proceed to <strong>Bay ${targetSlot.code}</strong> on ${currentFloor.name}. Tap another open bay to switch.`;
+			}
+			}
+
+			function simulateSensors() {
+			// Randomize slots across all floors
+			floors.forEach(floor => {
+			floor.slots = floor.slots.map(slot => ({
+			...slot,
+			free: Math.random() > 0.45
+			}));
+			});
+
+			const now = new Date();
+			document.getElementById('timestamp').textContent = `Synced ${now.toLocaleTimeString()}`;
+			renderApp();
+			}
+
+			renderApp();
+		</script>
+
+	</body>
+</html>
