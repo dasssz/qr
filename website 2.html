@@ -1,0 +1,235 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<title>ParkPulse — Smart Entry</title>
+				<style>
+					:root {
+					--bg-base: #090c10;
+					--card-bg: rgba(18, 24, 33, 0.85);
+					--border-subtle: rgba(255, 255, 255, 0.08);
+					--accent-cyan: #38bdf8;
+					--accent-emerald: #10b981;
+					--text-main: #f8fafc;
+					--text-muted: #94a3b8;
+					}
+
+					* {
+					box-sizing: border-box;
+					margin: 0;
+					padding: 0;
+					font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+					}
+
+					body {
+					background-color: var(--bg-base);
+					background-image:
+					radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+					linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+					linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+					background-size: 100% 100%, 28px 28px, 28px 28px;
+					color: var(--text-main);
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					min-height: 100vh;
+					padding: 20px;
+					}
+
+					.pass-card {
+					width: 100%;
+					max-width: 400px;
+					background: var(--card-bg);
+					backdrop-filter: blur(16px);
+					border: 1px solid var(--border-subtle);
+					border-radius: 28px;
+					padding: 32px 26px;
+					box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+					text-align: center;
+					position: relative;
+					overflow: hidden;
+					}
+
+					/* Top Brand Pill */
+					.brand-header {
+					display: inline-flex;
+					align-items: center;
+					gap: 10px;
+					background: rgba(56, 189, 248, 0.1);
+					border: 1px solid rgba(56, 189, 248, 0.25);
+					padding: 6px 14px;
+					border-radius: 99px;
+					margin-bottom: 22px;
+					}
+
+					.brand-icon {
+					width: 22px;
+					height: 22px;
+					background: linear-gradient(135deg, #38bdf8, #0284c7);
+					color: #090c10;
+					border-radius: 6px;
+					font-weight: 900;
+					font-size: 13px;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					}
+
+					.brand-name {
+					font-size: 12px;
+					font-weight: 700;
+					letter-spacing: 1px;
+					text-transform: uppercase;
+					color: var(--accent-cyan);
+					}
+
+					h1 {
+					font-size: 26px;
+					font-weight: 800;
+					letter-spacing: -0.6px;
+					margin-bottom: 10px;
+					background: linear-gradient(to bottom right, #ffffff, #cbd5e1);
+					-webkit-background-clip: text;
+					-webkit-text-fill-color: transparent;
+					}
+
+					.subtitle {
+					color: var(--text-muted);
+					font-size: 14px;
+					line-height: 1.55;
+					margin-bottom: 30px;
+					padding: 0 8px;
+					}
+
+					/* Viewfinder QR Frame */
+					.scanner-stage {
+					position: relative;
+					width: 230px;
+					height: 230px;
+					margin: 0 auto 30px auto;
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					}
+
+					.corner {
+					position: absolute;
+					width: 26px;
+					height: 26px;
+					border-color: var(--accent-cyan);
+					border-style: solid;
+					}
+					.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 14px; }
+					.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 14px; }
+					.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 14px; }
+					.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 14px; }
+
+					.qr-box {
+					background: #ffffff;
+					padding: 14px;
+					border-radius: 16px;
+					box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					}
+
+					.qr-box img {
+					width: 174px;
+					height: 174px;
+					object-fit: contain;
+					display: block;
+					}
+
+					/* Laser Scan Line Animation */
+					.scan-laser {
+					position: absolute;
+					left: 14px;
+					right: 14px;
+					height: 2px;
+					background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+					box-shadow: 0 0 12px #38bdf8;
+					animation: scanMove 2.8s ease-in-out infinite;
+					pointer-events: none;
+					}
+
+					@keyframes scanMove {
+					0%, 100% { top: 18px; opacity: 0.4; }
+					50% { top: 210px; opacity: 1; }
+					}
+
+					/* Perforated Ticket Divider */
+					.ticket-divider {
+					border-top: 1px dashed rgba(255, 255, 255, 0.14);
+					margin: 0 -26px 24px -26px;
+					position: relative;
+					}
+
+					.btn-launch {
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					gap: 8px;
+					width: 100%;
+					background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+					color: #061019;
+					text-decoration: none;
+					font-weight: 800;
+					font-size: 15px;
+					padding: 16px;
+					border-radius: 14px;
+					box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35);
+					transition: transform 0.15s, box-shadow 0.15s;
+					margin-bottom: 16px;
+					}
+
+					.btn-launch:hover {
+					transform: translateY(-1px);
+					box-shadow: 0 12px 24px rgba(2, 132, 199, 0.5);
+					}
+
+					.btn-launch:active {
+					transform: scale(0.98);
+					}
+
+					.demo-footnote {
+					font-size: 12px;
+					color: #64748b;
+					}
+				</style>
+			</head>
+	<body>
+
+		<div class="pass-card">
+			<div class="brand-header">
+				<div class="brand-icon">P</div>
+				<span class="brand-name">ParkPulse Gate 01</span>
+			</div>
+
+			<h1>Smart Bay Locator</h1>
+			<p class="subtitle">Scan the gate pass with your mobile camera to view real-time open slots and navigation.</p>
+
+			<div class="scanner-stage">
+				<div class="corner tl"></div>
+				<div class="corner tr"></div>
+				<div class="corner bl"></div>
+				<div class="corner br"></div>
+				<div class="qr-box">
+					<img src="parking.png" alt="Smart Parking QR Code">
+      </div>
+				<div class="scan-laser"></div>
+			</div>
+
+			<div class="ticket-divider"></div>
+
+			<a href="website.html" class="btn-launch">
+				<span>Simulate Gate Scan</span>
+				<span>→</span>
+			</a>
+
+			<p class="demo-footnote">Prototype Mode • Live ESP32 telemetry simulated</p>
+		</div>
+
+	</body>
+</html>
